@@ -1,0 +1,23 @@
+{
+    "lego": {
+        "path": "../autodl-tmp/output/Synthetic4Relight/air_baloons/neilf/point_cloud/iteration_35000/point_cloud.ply",
+        "transform": [
+            1.000000,
+            0.000000,
+            0.000000,
+            0,
+            0.000000,
+            1.000000,
+            0.000000,
+            0,
+            0.000000,
+            0.000000,
+            1.000000,
+            0,
+            0.000000,
+            0.000000,
+            0.000000,
+            1.000000
+        ]
+    }
+}

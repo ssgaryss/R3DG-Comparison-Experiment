@@ -15,6 +15,7 @@ from lpipsPyTorch import lpips
 from utils.loss_utils import ssim
 from utils.image_utils import psnr
 from scene.utils import load_img_rgb
+from utils.debug_utils import FPSMeter
 import warnings
 warnings.filterwarnings("ignore")
 
@@ -77,6 +78,7 @@ if __name__ == '__main__':
     results_dir = os.path.join(args.model_path, "test_rli")
     task_names = ['env6', 'env12']
     for task_name in task_names:
+        meter = FPSMeter(use_cuda_sync=True) # FPS 数据统计
         task_dir = os.path.join(results_dir, task_name)
         os.makedirs(task_dir, exist_ok=True)
         light = EnvLight(path=task_dict[task_name]["envmap_path"], scale=1)
@@ -153,7 +155,8 @@ if __name__ == '__main__':
                                 image=torch.zeros(3, H, W), image_name=None, uid=0)
 
             with torch.no_grad():
-                render_pkg = render_fn(viewpoint_camera=custom_cam, **render_kwargs)
+                with meter.frame("render"):
+                    render_pkg = render_fn(viewpoint_camera=custom_cam, **render_kwargs)
 
             for capture_type in capture_list:
                 if capture_type == "normal":
@@ -211,7 +214,8 @@ if __name__ == '__main__':
         
         mse_roughness /= len(frames)
         
-        with open(os.path.join(task_dir, f"metric.txt"), "w") as f:
+        fps_summary = meter.summary(warmup=10)
+        with open(os.path.join(task_dir, "metric.txt"), "w", encoding="utf-8") as f:
             f.write(f"psnr_pbr: {psnr_pbr}\n")
             f.write(f"ssim_pbr: {ssim_pbr}\n")
             f.write(f"lpips_pbr: {lpips_pbr}\n")
@@ -219,6 +223,12 @@ if __name__ == '__main__':
             f.write(f"ssim_albedo: {ssim_albedo}\n")
             f.write(f"lpips_albedo: {lpips_albedo}\n")
             f.write(f"mse_roughness: {mse_roughness}\n")
+
+            if isinstance(fps_summary, dict):
+                for k, v in fps_summary.items():
+                    f.write(f"fps_render_{k}: {v}\n")
+            else:
+                f.write(f"fps_render: {fps_summary}\n")
             
         print("\nEvaluating {}: PSNR_PBR {} SSIM_PBR {} LPIPS_PBR {}".format(task_name, psnr_pbr, ssim_pbr, lpips_pbr))
         print("\nEvaluating {}: PSNR_ALBEDO {} SSIM_ALBEDO {} LPIPS_ALBEDO {}".format(task_name, psnr_albedo, ssim_albedo, lpips_albedo))

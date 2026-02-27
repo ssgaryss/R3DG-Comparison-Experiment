@@ -1,13 +1,15 @@
 #!/bin/bash
 
-root_dir="datasets/Synthetic4Relight/"
-list="air_baloons chair hotdog jugs"
+root_dir="../autodl-tmp/dataset/Synthetic4Relight/"
+output_dir="../autodl-tmp/output/Synthetic4Relight/"
+# list="air_baloons chair hotdog jugs"
+list="chair hotdog jugs"
 
 for i in $list
 do
     python train.py --eval \
         -s ${root_dir}${i} \
-        -m output/Syn4Relight/${i}/3dgs \
+        -m ${output_dir}${i}/3dgs \
         --lambda_normal_render_depth 0.01 \
         --lambda_normal_smooth 0.02 \
         --lambda_mask_entropy 0.1 \
@@ -16,13 +18,13 @@ do
         --lambda_depth_var 1e-2
 
     python eval_nvs.py --eval \
-        -m output/Syn4Relight/${i}/3dgs \
-        -c output/Syn4Relight/${i}/3dgs/chkpnt30000.pth
+        -m ${output_dir}${i}/3dgs \
+        -c ${output_dir}${i}/3dgs/chkpnt30000.pth
 
     python train.py --eval \
         -s ${root_dir}${i} \
-        -m output/Syn4Relight/${i}/neilf \
-        -c output/Syn4Relight/${i}/3dgs/chkpnt30000.pth \
+        -m ${output_dir}${i}/neilf \
+        -c ${output_dir}${i}/3dgs/chkpnt30000.pth \
         --save_training_vis \
         --position_lr_init 0 \
         --position_lr_final 0 \
@@ -41,7 +43,12 @@ do
         --lambda_env_smooth 0.01
     
     python eval_nvs.py --eval \
-        -m output/Syn4Relight/${i}/neilf \
-        -c output/Syn4Relight/${i}/neilf/chkpnt50000.pth \
+        -m ${output_dir}${i}/neilf \
+        -c ${output_dir}${i}/neilf/chkpnt50000.pth \
         -t neilf
+
+    python eval_relighting_syn4.py \
+        -m ${output_dir}${i}/neilf \
+        -c ${output_dir}${i}/neilf/chkpnt50000.pth \
+        --sample_num 128
 done
